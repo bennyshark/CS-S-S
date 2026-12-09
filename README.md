@@ -23,7 +23,7 @@ Page order:
    - Section links land with the section flush to the top of the window.
    - There is no separate mobile call bar.
 2. Full-screen hero over a septic install photo (tanks and risers in red clay).
-   - The headline is "Septic repair and new systems for South Carolina homes."; its words rise in on load.
+   - The headline is "Septic repair and new systems for South Carolina homes." On load it settles in as one block (fade, slight rise, blur clearing) once the fonts are ready, then the copy, form and facts follow.
    - Then the call button, the Google rating, a three-step estimate card and a three-part facts bar.
    - Everything enters in a short staggered sequence on load.
 3. Services: on desktop, six numbered rows beside one large photo that follows the row you point at, with that service's warning signs on it. Below 1024px each row shows its own photo and signs.
