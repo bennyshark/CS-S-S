@@ -1,0 +1,672 @@
+---
+// Pumping estimator built on a published extension table (general guidance,
+// not company claims). Without JS the full table shows instead of the controls;
+// with JS the table stays in the page as the estimator's data source.
+import Icon from './Icon.astro';
+import Contours from './Contours.astro';
+import { pumping, PEOPLE, SOURCE } from '../data/pumping';
+
+const DEFAULT_TANK = 1000;
+const DEFAULT_PEOPLE = 3;
+const fmt = (g: number) => g.toLocaleString('en-US');
+const initial = pumping.find((r) => r.gallons === DEFAULT_TANK)!.years[DEFAULT_PEOPLE - 1];
+const MAX = 12;
+// Years offered for "last pumped", newest first. The page is static, so the
+// script refreshes the list against today's date.
+const THIS_YEAR = new Date().getFullYear();
+const LAST_YEARS = Array.from({ length: 12 }, (_, i) => THIS_YEAR - i);
+---
+<section class="care tex-strata" aria-labelledby="care-title">
+  <div class="wrap care__grid">
+    <div class="care__copy" data-reveal>
+      <h2 id="care-title">How often should you pump?</h2>
+      <p class="care__lede">Tank size and the number of people at home matter most. Pick yours, add when it was last pumped, and see when it’s due.</p>
+      <p class="care__src">
+        Estimates for year-round homes from <a href={SOURCE.url} rel="noopener">{SOURCE.name}</a>.
+        A garbage disposal means pumping more often. An inspection tells you for sure.
+      </p>
+      <a class="btn btn--solid" href="#estimate">Book an inspection <Icon name="arrow" /></a>
+    </div>
+
+    <div class="est" data-estimator data-reveal style="--i:1">
+      <fieldset class="est__field">
+        <legend>Tank size</legend>
+        <div class="seg est__tanks">
+          {pumping.map((r) => (
+            <label>
+              <input type="radio" name="tank" value={r.gallons} checked={r.gallons === DEFAULT_TANK} />
+              <span class="num">{fmt(r.gallons)} gal</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="est__controls">
+        <div class="est__field">
+          <span class="est__legend" id="people-label">People in the home</span>
+          <div class="stepper" role="group" aria-labelledby="people-label">
+            <button type="button" data-dec aria-label="Fewer people">−</button>
+            <output class="num" data-people aria-live="polite" aria-labelledby="people-label">{DEFAULT_PEOPLE}</output>
+            <button type="button" data-inc aria-label="More people">+</button>
+          </div>
+        </div>
+        <div class="est__field">
+          <label class="est__legend" for="last-pumped">Last pumped</label>
+          <div class="est__select">
+            <select id="last-pumped" data-last>
+              <option value="">Not sure</option>
+              {LAST_YEARS.map((y) => <option value={y}>{y}</option>)}
+              <option value={LAST_YEARS[LAST_YEARS.length - 1] - 1}>Before {LAST_YEARS[LAST_YEARS.length - 1]}</option>
+            </select>
+            <Icon name="chevron" />
+          </div>
+        </div>
+      </div>
+
+      <div class="est__result">
+        <Contours class="est__contours" lines={9} seed={3} />
+        <div class="est__row">
+          <div>
+            <p class="est__lead">Pump about every</p>
+            <p class="est__big"><span class="num" data-years>{initial}</span> <span class="est__unit" data-unit>years</span></p>
+          </div>
+          <div class="due" data-due data-state="unknown" aria-live="polite">
+            <p class="due__label">Next pumping</p>
+            <p class="due__value"><span class="due__dot" aria-hidden="true"></span><span data-due-text>Add when it was last pumped</span></p>
+          </div>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <div class="scale__track">
+            <span class="scale__fill" data-fill style={`width:${(Math.min(initial, MAX) / MAX) * 100}%`}></span>
+            <span class="scale__mark" data-mark style={`left:${(Math.min(initial, MAX) / MAX) * 100}%`}></span>
+          </div>
+          <div class="scale__zones">
+            <span style={`width:${(2 / MAX) * 100}%`}>Often</span>
+            <span style={`width:${(3 / MAX) * 100}%`}>Typical</span>
+            <span>Light use</span>
+          </div>
+        </div>
+        <p class="est__ctx" data-ctx>{DEFAULT_PEOPLE} people with a {fmt(DEFAULT_TANK)} gallon tank fill it in about {initial} years.</p>
+      </div>
+
+      <div class="est__table-wrap">
+        <table class="est__table" data-table>
+          <caption class="visually-hidden">Estimated years between pumpings, by tank size and people in the home</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tank</th>
+              {PEOPLE.map((p) => <th scope="col" class="num">{p}<span class="visually-hidden"> {p === 1 ? 'person' : 'people'}</span></th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {pumping.map((r) => (
+              <tr data-row={r.gallons}>
+                <th scope="row" class="num">{fmt(r.gallons)} gal</th>
+                {r.years.map((y, i) => (
+                  <td class="num" data-cell={`${r.gallons}-${i + 1}`}>{y.toFixed(1)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="est__axis">Years between pumpings · columns are people in the home</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initCare } from '../scripts/estimator';
+  import { enhanceSelect } from '../scripts/picker';
+  initCare();
+  const last = document.querySelector<HTMLSelectElement>('[data-last]');
+  if (last) enhanceSelect(last);
+</script>
+
+<style>
+  .care {
+    padding-block: var(--section);
+    background-color: var(--paper);
+    border-top: 1px solid var(--line-2);
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .care__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: center;
+  }
+
+  .care__copy {
+    grid-column: 1 / span 5;
+  }
+
+  .care__copy h2 {
+    max-width: 16ch;
+    text-wrap: balance;
+  }
+
+  .care__lede {
+    margin-top: var(--s-4);
+    max-width: 40ch;
+    color: var(--ink-2);
+    font-size: var(--t-lead);
+    line-height: 1.55;
+  }
+
+  .care__src {
+    margin-top: var(--s-5);
+    max-width: 44ch;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .care__src a {
+    color: var(--ink-2);
+  }
+
+  .care__copy .btn {
+    margin-top: var(--s-6);
+  }
+
+  /* Estimator card */
+  .est {
+    --pad: clamp(22px, 2.6vw, 36px);
+    grid-column: 7 / -1;
+    display: grid;
+    gap: var(--s-5);
+    padding: var(--pad);
+    border-radius: var(--r-card);
+    background: #fff;
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow-float);
+  }
+
+  .est__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
+    align-items: end;
+  }
+
+  .est__tanks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+
+  .est__tanks label {
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .est__select {
+    position: relative;
+  }
+
+  .est__select select {
+    width: 100%;
+    height: 46px;
+    padding: 0 40px 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .est__select select:hover {
+    border-color: rgb(22 32 27 / 0.3);
+  }
+
+  .est__select select:focus-visible {
+    outline: 2px solid var(--oak);
+    outline-offset: 1px;
+  }
+
+  /* Custom picker (built by scripts/picker.ts, so styled globally) */
+  .est__select.picker > :global(svg) {
+    display: none;
+  }
+
+  .est__select :global(.picker__button) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+
+  .est__select :global(.picker__button:hover) {
+    border-color: rgb(22 32 27 / 0.3);
+  }
+
+  .est__select :global(.picker__button[aria-expanded='true']) {
+    border-color: var(--oak);
+    box-shadow: 0 0 0 3px rgb(30 70 54 / 0.14);
+  }
+
+  .est__select :global(.picker__button svg) {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .est__select :global(.picker__button[aria-expanded='true'] svg) {
+    transform: rotate(180deg);
+  }
+
+  .est__select :global(.picker__list) {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px;
+    border-radius: 16px;
+    background: var(--paper);
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow-float);
+    outline: none;
+    animation: picker-in 0.18s var(--ease-out);
+  }
+
+  .est__select :global(.picker__list[hidden]) {
+    display: none;
+  }
+
+  .est__select :global(.picker__opt) {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .est__select :global(.picker__opt--wide) {
+    grid-column: 1 / -1;
+  }
+
+  .est__select :global(.picker__opt.is-active) {
+    background: var(--sage);
+    color: var(--ink);
+  }
+
+  .est__select :global(.picker__list:focus-visible .picker__opt.is-active) {
+    box-shadow: inset 0 0 0 2px var(--oak);
+  }
+
+  .est__select :global(.picker__opt[aria-selected='true']) {
+    background: var(--oak);
+    color: #fff;
+  }
+
+  @keyframes picker-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .est__select :global(.picker__list) {
+      animation: none;
+    }
+  }
+
+  .est__select > :global(svg) {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .est__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-4) var(--s-6);
+  }
+
+  /* Next pumping status */
+  .due {
+    min-width: 200px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid var(--line-2);
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+
+  .due__label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .due__value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-weight: 500;
+    font-size: 0.9375rem;
+  }
+
+  .due__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .due[data-state='ok'] .due__dot {
+    background: var(--oak);
+  }
+
+  .due[data-state='soon'] .due__dot {
+    background: #c48a2c;
+  }
+
+  .due[data-state='now'] {
+    background: #fbf1ed;
+    border-color: rgb(180 85 58 / 0.3);
+  }
+
+  .due[data-state='now'] .due__dot {
+    background: var(--clay);
+  }
+
+  .due[data-state='unknown'] .due__value {
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+
+  .est__ctx {
+    margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px solid rgb(30 70 54 / 0.1);
+    font-size: 0.9375rem;
+    color: var(--ink-2);
+  }
+
+  .est__field {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .est__field legend,
+  .est__legend {
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .est__field legend {
+    float: left;
+    width: 100%;
+  }
+
+  .est__field .seg {
+    width: 100%;
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: 46px 1fr 46px;
+    align-items: center;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  .stepper button {
+    height: 100%;
+    border: 0;
+    background: rgb(22 32 27 / 0.04);
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--ink);
+    transition: background-color 0.2s;
+  }
+
+  .stepper button:hover:not(:disabled) {
+    background: var(--sage);
+  }
+
+  .stepper button:disabled {
+    color: rgb(22 32 27 / 0.28);
+    cursor: default;
+  }
+
+  .stepper output {
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 1.375rem;
+  }
+
+  /* Result */
+  /* Result: an oak readout set into the foot of the card */
+  .est__result {
+    position: relative;
+    isolation: isolate;
+    margin: 0 calc(-1 * var(--pad) + 8px) calc(-1 * var(--pad) + 8px);
+    padding: calc(var(--pad) - 4px);
+    border-radius: calc(var(--r-card) - 8px);
+    background: #f1f4ef;
+    border: 1px solid rgb(30 70 54 / 0.08);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .est__result :global(.est__contours) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    stroke: rgb(30 70 54 / 0.07);
+    stroke-width: 1;
+  }
+
+  .est__lead {
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .est__big {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .est__big .num {
+    font-family: var(--serif);
+    font-size: clamp(3.25rem, 2.6rem + 2vw, 4.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    color: var(--oak);
+  }
+
+  .est__unit {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    color: var(--ink-2);
+  }
+
+  .scale {
+    position: relative;
+    margin-top: var(--s-5);
+  }
+
+  .scale__track {
+    position: relative;
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgb(180 85 58 / 0.2) 0 16.6%, rgb(203 181 146 / 0.36) 16.6% 41.6%, rgb(30 70 54 / 0.1) 41.6%);
+  }
+
+  .scale__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 6px;
+    background: var(--oak);
+    transition: width 0.5s var(--ease-out);
+  }
+
+  .scale__mark {
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--oak);
+    box-shadow: 0 2px 6px rgb(22 32 27 / 0.18);
+    transform: translate(-50%, -50%);
+    transition: left 0.5s var(--ease-out);
+  }
+
+  .scale__zones {
+    display: flex;
+    margin-top: 10px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .scale__zones span {
+    flex: none;
+    padding-left: 2px;
+    border-left: 1px solid var(--line);
+    padding-inline: 6px;
+  }
+
+  .scale__zones span:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .scale__zones span:last-child {
+    flex: 1;
+  }
+
+  /* Spec table */
+  .est__table-wrap {
+    overflow-x: auto;
+  }
+
+  .est__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .est__table th,
+  .est__table td {
+    padding: 10px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--line-2);
+    font-weight: 400;
+  }
+
+  .est__table thead th {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    border-bottom-color: var(--line);
+  }
+
+  .est__table th[scope='row'],
+  .est__table thead th:first-child {
+    text-align: left;
+    padding-left: 0;
+    white-space: nowrap;
+  }
+
+  .est__axis {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  :global(html:not(.js)) .est__field,
+  :global(html:not(.js)) .est__controls,
+  :global(html:not(.js)) .est__result {
+    display: none;
+  }
+
+  :global(.js) .est__table-wrap {
+    display: none;
+  }
+
+  @media (max-width: 1023px) {
+    .care__copy,
+    .est {
+      grid-column: 1 / -1;
+    }
+    .est {
+      margin-top: var(--s-7);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .care__copy .btn {
+      display: flex;
+      width: 100%;
+      justify-content: center;
+    }
+    .est__tanks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .due {
+      width: 100%;
+    }
+    .est__table th,
+    .est__table td {
+      padding: 9px 4px;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scale__fill,
+    .scale__mark {
+      transition: none;
+    }
+  }
+</style>

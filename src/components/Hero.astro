@@ -1,0 +1,555 @@
+---
+import { Picture } from 'astro:assets';
+import install from '../assets/photos/svc-new.jpg';
+import Icon from './Icon.astro';
+import GoogleG from './GoogleG.astro';
+import EstimateForm from './EstimateForm.astro';
+import { site } from '../data/site';
+
+// Placeholder wording to confirm with the client: "fast response", "a real person answers".
+const facts = [
+  { title: 'Licensed & insured', line: 'Covered on every job.', icon: 'shield' },
+  { title: 'Local to South Carolina', line: 'Crews who know our soil.', icon: 'pin' },
+  { title: 'Fast response', line: 'A real person answers.', icon: 'clock' },
+] as const;
+
+// Headline words, split so each can rise into place on load.
+const words = ['Septic', 'repair', 'and', 'new', 'systems', 'for', 'South', 'Carolina', 'homes.'];
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__media" aria-hidden="true">
+    <Picture
+      src={install}
+      formats={['avif', 'webp']}
+      widths={[640, 960, 1280, 1600]}
+      sizes="100vw"
+      alt=""
+      loading="eager"
+      fetchpriority="high"
+      decoding="async"
+      quality={52}
+    />
+  </div>
+
+  <div class="wrap hero__main">
+    <div class="hero__copy">
+      <h1 id="hero-title">
+        {words.map((w, i) => <><span class="w" style={`--i:${i}`}><span>{w}</span></span>{' '}</>)}
+      </h1>
+      <p class="hero__sub">Repairs, replacements and new installs, from the tank to the drain field.</p>
+
+      <div class="hero__actions">
+        <a class="call" href={site.phone.href} aria-label={site.phone.label}>
+          <span class="call__icon"><Icon name="phone" /></span>
+          <span class="call__text">
+            <span class="call__label">Call for help today</span>
+            <span class="call__num num">{site.phone.display}</span>
+          </span>
+        </a>
+
+        <a class="proof" href="#reviews">
+          <GoogleG size={26} />
+          <span class="proof__meta">
+            <span class="proof__stars" aria-hidden="true">★★★★★</span>
+            <span class="proof__line"><span class="visually-hidden">Rated </span><strong class="num">{site.rating.score}</strong><span class="visually-hidden"> out of 5</span> · {site.rating.count} Google reviews</span>
+          </span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero__form">
+      <EstimateForm />
+    </div>
+  </div>
+
+  <div class="facts">
+    <ul class="wrap facts__list" aria-label="Why homeowners call us">
+      {facts.map((f) => (
+        <li>
+          <span class="facts__icon"><Icon name={f.icon} /></span>
+          <span class="facts__text">
+            <span class="facts__title">{f.title}</span>
+            <span class="facts__line">{f.line}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    color: #fff;
+    background: #24302b;
+  }
+
+  .hero__media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+  }
+
+  .hero__media :global(picture),
+  .hero__media :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A septic install (tanks and risers in red clay), mirrored so the work
+     sits in the open space between the copy and the request card. */
+  .hero__media :global(picture) {
+    transform: scaleX(-1);
+  }
+
+  .hero__media :global(img) {
+    object-fit: cover;
+    object-position: 57% 72%;
+  }
+
+  .hero__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgb(12 19 15 / 0.86) 0%, rgb(12 19 15 / 0.66) 38%, rgb(12 19 15 / 0.22) 58%, rgb(12 19 15 / 0.3) 100%),
+      linear-gradient(180deg, rgb(12 19 15 / 0.45) 0%, rgb(12 19 15 / 0) 22%),
+      linear-gradient(0deg, rgb(12 19 15 / 0.7) 0%, rgb(12 19 15 / 0) 30%);
+  }
+
+  .hero__main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: center;
+    width: 100%;
+    padding-top: calc(var(--header-h) + clamp(32px, 5vh, 64px));
+    padding-bottom: clamp(32px, 5vh, 56px);
+  }
+
+  .hero__copy {
+    grid-column: 1 / span 7;
+    padding-right: clamp(0px, 3vw, 48px);
+  }
+
+  .hero__form {
+    grid-column: 8 / -1;
+  }
+
+  h1 {
+    color: #fff;
+    font-size: clamp(2.75rem, 1.4rem + 3.8vw, 4.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.028em;
+    max-width: 13.5ch;
+    text-wrap: balance;
+  }
+
+  /* Each word sits in a clip so it can rise into place. */
+  .w {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: 0.12em;
+    margin-bottom: -0.12em;
+    vertical-align: top;
+  }
+
+  .w > span {
+    display: inline-block;
+  }
+
+  /* Entrance: words rise, then copy, card and facts. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .w > span {
+      animation: hero-rise 0.95s var(--ease-out) both;
+      animation-delay: calc(120ms + var(--i) * 65ms);
+    }
+    :global(.js) .hero__sub,
+    :global(.js) .hero__actions {
+      animation: hero-up 0.8s var(--ease-out) both;
+    }
+    :global(.js) .hero__sub {
+      animation-delay: 0.5s;
+    }
+    :global(.js) .hero__actions {
+      animation-delay: 0.62s;
+    }
+    :global(.js) .hero__form {
+      animation: hero-in 1s var(--ease-out) 0.35s both;
+    }
+    :global(.js) .facts li {
+      animation: hero-up 0.8s var(--ease-out) both;
+    }
+    :global(.js) .facts li:nth-child(1) {
+      animation-delay: 0.8s;
+    }
+    :global(.js) .facts li:nth-child(2) {
+      animation-delay: 0.88s;
+    }
+    :global(.js) .facts li:nth-child(3) {
+      animation-delay: 0.96s;
+    }
+    :global(.js) .hero__media :global(img) {
+      animation: hero-settle 2.2s var(--ease-out) both;
+    }
+  }
+
+  @keyframes hero-rise {
+    from {
+      transform: translateY(108%);
+    }
+  }
+
+  @keyframes hero-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes hero-in {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+
+  @keyframes hero-settle {
+    from {
+      transform: scale(1.06);
+    }
+  }
+
+  .hero__sub {
+    margin-top: var(--s-6);
+    max-width: 44ch;
+    font-size: var(--t-lead);
+    line-height: 1.55;
+    color: rgb(255 255 255 / 0.84);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-5) var(--s-7);
+    margin-top: var(--s-8);
+  }
+
+  /* The call button is the loudest object on the page. */
+  .call {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 30px 10px 10px;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+    transition:
+      transform 0.3s var(--ease-out),
+      box-shadow 0.3s var(--ease-out),
+      background-color 0.2s;
+  }
+
+  .call:hover {
+    background: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.26);
+  }
+
+  .call__icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .call__icon :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  .call__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .call__label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .call__num {
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  /* Rating as a stat beside the action: no container, a hairline divides it. */
+  .proof {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding-left: var(--s-7);
+    border-left: 1px solid rgb(255 255 255 / 0.25);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .proof :global(svg) {
+    flex: none;
+  }
+
+  .proof__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .proof__stars {
+    color: var(--star);
+    letter-spacing: 3px;
+    font-size: 1.0625rem;
+    line-height: 1;
+  }
+
+  .proof__line {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    color: rgb(255 255 255 / 0.82);
+  }
+
+  .proof__line strong {
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .proof:hover .proof__line {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Facts bar along the bottom of the hero */
+  .facts {
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .facts__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .facts__list li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 28px 24px;
+  }
+
+  .facts__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.24);
+    color: rgb(255 255 255 / 0.9);
+  }
+
+  .facts__icon :global(svg) {
+    width: 19px;
+    height: 19px;
+  }
+
+  .facts__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .facts__list li:first-child {
+    padding-left: 0;
+  }
+
+  .facts__list li + li {
+    border-left: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .facts__title {
+    font-weight: 500;
+    font-size: 1rem;
+  }
+
+  .facts__line {
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.68);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__media :global(img) {
+      animation: settle 1.8s var(--ease-out) both;
+    }
+    .hero__copy > :global(*) {
+      animation: rise 0.9s var(--ease-out) both;
+    }
+    .hero__copy > :global(*:nth-child(2)) { animation-delay: 0.08s; }
+    .hero__copy > :global(*:nth-child(3)) { animation-delay: 0.16s; }
+    .hero__form {
+      animation: rise 0.9s var(--ease-out) 0.28s both;
+    }
+    .facts {
+      animation: fade 1s var(--ease-out) 0.4s both;
+    }
+  }
+
+  @keyframes settle {
+    from {
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .hero__copy {
+      grid-column: 1 / span 6;
+      padding-right: 0;
+    }
+    .hero__form {
+      grid-column: 7 / -1;
+    }
+    .proof {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  /* Tablet and phone: photo screen = copy + facts; the form follows on the ground. */
+  @media (max-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+      background: var(--ground);
+    }
+    .hero__media {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    .hero__media::after {
+      background: linear-gradient(180deg, rgb(12 19 15 / 0.55) 0%, rgb(12 19 15 / 0.45) 35%, rgb(12 19 15 / 0.88) 100%);
+    }
+    .hero__main {
+      display: contents;
+    }
+    .hero__copy {
+      grid-area: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      /* The first screen is the copy plus the facts strip, so the facts sit
+         fully in view on arrival. --facts-h matches the strip below. */
+      min-height: calc(100svh - var(--facts-h));
+      padding: calc(var(--header-h) + 24px) var(--margin) 28px;
+    }
+    .hero {
+      --facts-h: 96px;
+    }
+    .facts {
+      grid-area: 2 / 1;
+    }
+    .facts__list li {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 8px;
+      box-sizing: border-box;
+      height: var(--facts-h);
+      padding: 12px 12px 12px;
+    }
+    .facts__icon {
+      width: 30px;
+      height: 30px;
+    }
+    .facts__icon :global(svg) {
+      width: 16px;
+      height: 16px;
+    }
+    .facts__line {
+      display: none;
+    }
+    .facts__title {
+      font-size: 0.8125rem;
+      line-height: 1.3;
+    }
+    .hero__form {
+      grid-area: 3 / 1;
+      padding: var(--s-6) var(--margin) var(--s-4);
+    }
+  }
+
+  @media (max-width: 760px) {
+    h1 {
+      font-size: clamp(2.5rem, 1.6rem + 4vw, 3.25rem);
+    }
+    .hero__sub {
+      margin-top: var(--s-4);
+      font-size: 1rem;
+    }
+    .hero__actions {
+      margin-top: var(--s-6);
+      gap: var(--s-5);
+    }
+    .call {
+      width: 100%;
+      gap: 12px;
+      padding: 6px 20px 6px 6px;
+    }
+    .call__icon {
+      width: 42px;
+      height: 42px;
+    }
+    .call__icon :global(svg) {
+      width: 18px;
+      height: 18px;
+    }
+    .call__label {
+      font-size: 0.75rem;
+    }
+    .call__num {
+      font-size: 1.125rem;
+    }
+    .hero__form {
+      padding-inline: 10px;
+    }
+  }
+</style>

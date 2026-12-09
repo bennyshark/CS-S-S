@@ -1,0 +1,309 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+
+const faqs = [
+  {
+    icon: 'field' as const,
+    q: 'How can I tell if my drain field is failing?',
+    a: 'Soggy or unusually green patches over the field, slow drains through the house, gurgling pipes, or a sewage smell outside. If you notice more than one, call before it gets worse.',
+  },
+  {
+    icon: 'wrench' as const,
+    q: 'Can my system be repaired, or does it need replacing?',
+    a: 'Most problems are one part, not the whole system: a baffle, a pump, a line or a lid. We find the cause first and tell you plainly whether a repair will hold.',
+  },
+  {
+    icon: 'bell' as const,
+    q: 'My septic alarm is going off. What should I do?',
+    a: 'Use as little water as you can, silence the alarm if your panel allows it, and call us. It usually means the pump chamber is filling faster than it empties.',
+  },
+  {
+    icon: 'drain' as const,
+    q: 'What shouldn’t go down the drain?',
+    a: 'Only toilet paper belongs in the toilet: no wipes, grease or medicines. Skip harsh chemicals, which kill the bacteria the tank depends on, and spread laundry across the week. Outside, keep cars and roof water off the drain field.',
+  },
+  {
+    icon: 'home' as const,
+    q: 'What’s involved in a new septic system?',
+    a: 'A site and soil evaluation, a permit from the state, then design and installation. We walk you through each step and what it will cost before any work starts.',
+  },
+  {
+    icon: 'pin' as const,
+    q: 'Where do you work?',
+    a: `Across ${site.area}. Call with your address and we’ll tell you straight away whether you’re in our area.`,
+  },
+];
+---
+<section class="faq guides" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq__grid">
+    <div class="faq__aside" data-reveal>
+      <h2 id="faq-title">Common questions.</h2>
+      <p class="faq__lede">Straight answers to what homeowners ask us most.</p>
+      <div class="ask">
+        <p><strong>Still unsure?</strong> Describe what you’re seeing and we’ll tell you what it likely is.</p>
+        <a class="ask__call" href={site.phone.href} aria-label={site.phone.label}>
+          <Icon name="phone" /> <span class="num">{site.phone.display}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="faq__list" data-reveal-stagger data-faq>
+      {faqs.map((f, i) => (
+        <details name="faq" open={i === 0}>
+          <summary>
+            <span class="faq__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <span class="faq__q">{f.q}</span>
+            <span class="faq__icon" aria-hidden="true"><Icon name={f.icon} /></span>
+          </summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq {
+    background-color: #eef1ec;
+    padding-block: var(--section);
+    scroll-margin-top: calc(-1 * var(--scroll-pad));
+  }
+
+  .faq__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .faq__aside {
+    grid-column: 1 / span 5;
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+  }
+
+  .faq__lede {
+    margin-top: var(--s-4);
+    max-width: 32ch;
+    color: var(--ink-2);
+    font-size: var(--t-lead);
+    line-height: 1.55;
+  }
+
+  .ask {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-4);
+    max-width: 34ch;
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .ask strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .ask__call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--oak);
+    color: var(--oak);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+
+  .ask__call:hover {
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .ask__call :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Numbered rows; the open one becomes a filled card */
+  .faq__list {
+    grid-column: 7 / -1;
+  }
+
+  details {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    transition:
+      opacity 0.7s var(--ease-out) calc(var(--i, 0) * 70ms),
+      transform 0.7s var(--ease-out) calc(var(--i, 0) * 70ms),
+      background-color 0.3s,
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+
+  details::after {
+    content: '';
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+    transition: opacity 0.25s;
+  }
+
+  details:last-child::after,
+  details[open]:not(.is-closing)::after,
+  details:has(+ details[open]:not(.is-closing))::after {
+    opacity: 0;
+  }
+
+  .faq__list:not(.is-moving) details:not([open]):hover .faq__icon {
+    border-color: var(--oak);
+    color: var(--oak);
+  }
+
+  .faq__list:not(.is-moving) details:not([open]):hover .faq__q {
+    color: var(--oak);
+  }
+
+  .faq__q {
+    transition: color 0.2s;
+  }
+
+  details[open]:not(.is-closing) {
+    background: #fff;
+    border-color: var(--line-2);
+    box-shadow: 0 14px 30px -22px rgb(22 32 27 / 0.4);
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: center;
+    column-gap: var(--s-4);
+    padding: 22px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:focus-visible {
+    outline-offset: -2px;
+    border-radius: 18px;
+  }
+
+  .faq__n {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--clay-ink);
+  }
+
+  .faq__q {
+    font-family: var(--serif);
+    font-size: clamp(1.1875rem, 1.1rem + 0.35vw, 1.4375rem);
+    line-height: 1.25;
+  }
+
+  .faq__icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink-2);
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+
+  .faq__icon :global(svg) {
+    width: 17px;
+    height: 17px;
+  }
+
+  details[open]:not(.is-closing) .faq__icon {
+    background: var(--oak);
+    border-color: var(--oak);
+    color: #fff;
+  }
+
+  details p {
+    transition: opacity 0.3s var(--ease-out);
+    margin-top: -6px;
+    padding: 0 calc(22px + 40px + var(--s-4)) 24px calc(22px + 40px + var(--s-4));
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 1023px) {
+    .faq__aside,
+    .faq__list {
+      grid-column: 1 / -1;
+    }
+    .faq__aside {
+      position: static;
+    }
+    .faq__list {
+      margin-top: var(--s-7);
+    }
+    .ask {
+      margin-top: var(--s-5);
+    }
+  }
+
+  @media (max-width: 600px) {
+    summary {
+      grid-template-columns: 28px minmax(0, 1fr) 36px;
+      column-gap: var(--s-3);
+      padding: 18px 14px;
+    }
+    details::after {
+      left: 14px;
+      right: 14px;
+    }
+    .faq__icon {
+      width: 36px;
+      height: 36px;
+    }
+    details p {
+      padding: 0 14px 20px calc(14px + 28px + var(--s-3));
+    }
+  }
+
+  details.is-closing p {
+    opacity: 0;
+    transition-duration: 0.18s;
+  }
+
+  @starting-style {
+    details[open] p {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { initAccordion } from '../scripts/accordion';
+  const list = document.querySelector<HTMLElement>('[data-faq]');
+  if (list) initAccordion(list);
+</script>

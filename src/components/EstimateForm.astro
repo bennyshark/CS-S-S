@@ -1,0 +1,905 @@
+---
+// The estimate card (demo: nothing is sent). Three short steps, following what
+// US home-service estimate forms ask: what and when; the property's address
+// and an optional note; then name, phone, email and how to reach you.
+// "Right now" surfaces the phone number straight away. Without JS every step
+// shows stacked. Logic is in scripts/form.ts.
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+
+const needs = [
+  { id: 'repair', label: 'Septic repair', hint: 'Backups, smells, leaks', icon: 'wrench' },
+  { id: 'new', label: 'New system', hint: 'New build or replacement', icon: 'home' },
+  { id: 'field', label: 'Drain field', hint: 'Soggy yard, slow drains', icon: 'field' },
+  { id: 'aerobic', label: 'Aerobic system', hint: 'Service and repair', icon: 'bubbles' },
+  { id: 'pump', label: 'Pump or alarm', hint: 'Alarms, lift stations', icon: 'bell' },
+  { id: 'unsure', label: 'Not sure', hint: 'We’ll find the cause', icon: 'help' },
+] as const;
+
+const contacts = [
+  { id: 'call', label: 'Call' },
+  { id: 'text', label: 'Text' },
+  { id: 'email', label: 'Email' },
+];
+
+const whens = [
+  { id: 'now', label: 'Right now' },
+  { id: 'month', label: 'This month' },
+  { id: 'planning', label: 'Planning ahead' },
+];
+---
+<div class="card" id="estimate" data-estimate>
+  <form class="form" novalidate data-form aria-labelledby="estimate-title">
+    <div class="card__head">
+      <h2 id="estimate-title">Request a free estimate</h2>
+      <span class="card__step num" data-step-label aria-live="polite">Step 1 of 3</span>
+    </div>
+    <div class="progress" aria-hidden="true">
+      <span class="is-on" data-bar></span>
+      <span data-bar></span>
+      <span data-bar></span>
+    </div>
+
+    <div class="step step--1" data-step="1">
+      <fieldset class="group" aria-describedby="e-need">
+        <legend class="step__q">What do you need help with?</legend>
+        <div class="tiles">
+          {needs.map((n) => (
+            <label class="tile">
+              <input type="radio" name="need" value={n.id} data-label={n.label} required />
+              <span class="tile__icon"><Icon name={n.icon} /></span>
+              <span class="tile__name">{n.label}</span>
+              <span class="tile__hint">{n.hint}</span>
+              <span class="tile__check"><Icon name="check" /></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p class="field__error" id="e-need" hidden>Choose one, so we know what to bring.</p>
+
+      <fieldset class="group group--when" aria-describedby="e-when">
+        <legend class="step__q">How soon?</legend>
+        <div class="seg">
+          {whens.map((w) => (
+            <label>
+              <input type="radio" name="when" value={w.id} data-label={w.label} required />
+              {w.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p class="field__error" id="e-when" hidden>Choose how soon you need us.</p>
+
+      <a class="urgent" href={site.phone.href} aria-label={`Backing up or an alarm going off? ${site.phone.label}`} data-urgent hidden>
+        <span class="urgent__icon"><Icon name="phone" /></span>
+        <span class="urgent__text">
+          <span>Backing up or an alarm? Stop using water and call now.</span>
+          <strong class="num">{site.phone.display}</strong>
+        </span>
+      </a>
+
+      <button class="btn btn--solid step__next" type="button" data-next>
+        Continue <Icon name="arrow" />
+      </button>
+    </div>
+
+    <div class="step step--2" data-step="2">
+      <div class="summary" data-summary hidden>
+        <span class="summary__item" data-sum-need></span>
+        <span class="summary__dot" aria-hidden="true">·</span>
+        <span class="summary__item" data-sum-when></span>
+        <button class="summary__edit" type="button" data-back>Edit</button>
+      </div>
+      <h3 class="step__q step__title" tabindex="-1" data-step-title>Where is the property?</h3>
+
+      <div class="fields">
+        <div class="field field--full">
+          <label for="f-street">Street address</label>
+          <input id="f-street" name="street" type="text" autocomplete="street-address" required aria-describedby="e-street" />
+          <p class="field__error" id="e-street" hidden>Please add the street address.</p>
+        </div>
+        <div class="field">
+          <label for="f-city">City</label>
+          <input id="f-city" name="city" type="text" autocomplete="address-level2" required aria-describedby="e-city" />
+          <p class="field__error" id="e-city" hidden>Please add the city.</p>
+        </div>
+        <div class="field">
+          <label for="f-zip">ZIP code</label>
+          <input id="f-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" required pattern="[0-9]{5}" aria-describedby="e-zip" />
+          <p class="field__error" id="e-zip" hidden>Please add a 5-digit ZIP.</p>
+        </div>
+        <div class="field field--full">
+          <label for="f-note">What’s going on? <span class="field__opt">Optional</span></label>
+          <textarea id="f-note" name="note" rows="2" maxlength="500" placeholder="For example: slow drains and a smell near the tank"></textarea>
+        </div>
+      </div>
+
+      <div class="step__actions">
+        <button class="step__prev" type="button" data-prev><Icon name="arrow" /> Back</button>
+        <button class="btn btn--solid step__next" type="button" data-next>Continue <Icon name="arrow" /></button>
+      </div>
+    </div>
+
+    <div class="step step--3" data-step="3">
+      <div class="summary" data-summary hidden>
+        <span class="summary__item" data-sum-need></span>
+        <span class="summary__dot" aria-hidden="true">·</span>
+        <span class="summary__item" data-sum-when></span>
+        <button class="summary__edit" type="button" data-back>Edit</button>
+      </div>
+      <h3 class="step__q step__title" tabindex="-1" data-step-title>How can we reach you?</h3>
+
+      <div class="fields">
+        <div class="field">
+          <label for="f-first">First name</label>
+          <input id="f-first" name="first" type="text" autocomplete="given-name" required aria-describedby="e-first" />
+          <p class="field__error" id="e-first" hidden>Please add your first name.</p>
+        </div>
+        <div class="field">
+          <label for="f-last">Last name</label>
+          <input id="f-last" name="last" type="text" autocomplete="family-name" required aria-describedby="e-last" />
+          <p class="field__error" id="e-last" hidden>Please add your last name.</p>
+        </div>
+        <div class="field">
+          <label for="f-phone">Phone</label>
+          <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="e-phone" data-min-digits="10" />
+          <p class="field__error" id="e-phone" hidden>Please add a phone number we can call.</p>
+        </div>
+        <div class="field">
+          <label for="f-email">Email <span class="field__opt" data-email-opt>Optional</span></label>
+          <input id="f-email" name="email" type="email" autocomplete="email" aria-describedby="e-email" />
+          <p class="field__error" id="e-email" hidden>Please add an email we can reply to.</p>
+        </div>
+        <fieldset class="group field--full">
+          <legend class="field__legend">Best way to reach you</legend>
+          <div class="seg">
+            {contacts.map((c, i) => (
+              <label>
+                <input type="radio" name="contact" value={c.id} data-label={c.label} checked={i === 0} />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="step__actions">
+        <button class="step__prev" type="button" data-prev><Icon name="arrow" /> Back</button>
+        <button class="btn btn--solid step__submit" type="submit">Request my estimate <Icon name="arrow" /></button>
+      </div>
+    </div>
+
+    <div class="card__foot">
+      <span class="foot__terms"><Icon name="lock" /> No obligation · Demo, nothing is sent</span>
+    </div>
+  </form>
+
+  <div class="done" hidden data-done tabindex="-1" role="status">
+    <div class="done__head">
+      <div>
+        <h2 class="done__title" data-done-title>Request received</h2>
+        <p class="done__sub">Here’s what you sent us. We’ll be in touch soon.</p>
+      </div>
+      <span class="done__icon" aria-hidden="true"><Icon name="check" /></span>
+    </div>
+
+    <ul class="sum">
+      <li>
+        <span class="sum__icon" aria-hidden="true"><Icon name="wrench" /></span>
+        <div class="sum__body">
+          <p class="sum__main"><span class="visually-hidden">Service: </span><span data-r="need"></span></p>
+          <p class="sum__sub"><span class="visually-hidden">How soon: </span><span data-r="when"></span></p>
+        </div>
+      </li>
+      <li>
+        <span class="sum__icon" aria-hidden="true"><Icon name="pin" /></span>
+        <div class="sum__body">
+          <p class="sum__main"><span class="visually-hidden">Property: </span><span data-r="address"></span></p>
+          <p class="sum__sub sum__note" data-r-wrap="note"><span class="visually-hidden">Note: </span>“<span data-r="note"></span>”</p>
+        </div>
+      </li>
+      <li>
+        <span class="sum__icon" aria-hidden="true"><Icon name="user" /></span>
+        <div class="sum__body">
+          <p class="sum__main"><span class="visually-hidden">Name: </span><span data-r="name"></span></p>
+          <p class="sum__sub"><span class="visually-hidden">Phone: </span><span class="num" data-r="phone"></span></p>
+          <p class="sum__sub" data-r-wrap="email"><span class="visually-hidden">Email: </span><span data-r="email"></span></p>
+          <p class="sum__sub sum__pref" data-r="contact"></p>
+        </div>
+      </li>
+    </ul>
+
+    <div class="next">
+      <p class="label">What happens next</p>
+      <ol>
+        <li><span class="next__n num">1</span><span data-r="first-step">We call you to talk it through</span></li>
+        <li><span class="next__n num">2</span><span>We visit and find the cause</span></li>
+        <li><span class="next__n num">3</span><span>You get a clear price before any work</span></li>
+      </ol>
+    </div>
+
+    <div class="done__alt">
+      <span>Need us sooner?</span>
+      <a class="done__call" href={site.phone.href} aria-label={site.phone.label}><Icon name="phone" /> <span class="num">{site.phone.display}</span></a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initForm } from '../scripts/form';
+  initForm();
+</script>
+
+<style>
+  .card {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: var(--r-panel);
+    padding: clamp(22px, 2.2vw, 32px);
+    box-shadow:
+      0 24px 60px rgb(8 14 11 / 0.28),
+      0 2px 8px rgb(8 14 11 / 0.12),
+      inset 0 0 0 1px rgb(255 255 255 / 0.6);
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+
+  /* Head + progress */
+  .card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, 1.3rem + 0.55vw, 1.875rem);
+    line-height: 1.1;
+  }
+
+  .card__step {
+    flex: none;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .progress {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-top: 14px;
+  }
+
+  .progress span {
+    height: 3px;
+    border-radius: 3px;
+    background: rgb(22 32 27 / 0.1);
+    transition: background-color 0.4s var(--ease-out);
+  }
+
+  .progress .is-on {
+    background: var(--oak);
+  }
+
+  /* Steps */
+  .step {
+    display: grid;
+    margin-top: var(--s-5);
+  }
+
+  :global(.js) .step[hidden] {
+    display: none;
+  }
+
+  .group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .group--when {
+    margin-top: var(--s-5);
+  }
+
+  .step__q {
+    padding: 0;
+    margin-bottom: 10px;
+    font-family: var(--sans);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .step__title:focus {
+    outline: none;
+  }
+
+  /* Service tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tile {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    gap: 2px;
+    min-height: 98px;
+    padding: 12px 12px 12px;
+    border-radius: var(--r-tile);
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  }
+
+  .tile input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .tile:hover {
+    border-color: rgb(22 32 27 / 0.38);
+  }
+
+  .tile__icon {
+    color: var(--oak);
+    margin-bottom: 8px;
+  }
+
+  .tile__icon :global(svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tile__name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .tile__hint {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+
+  .tile__check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--oak);
+    color: #fff;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.2s, transform 0.25s var(--ease-out);
+  }
+
+  .tile__check :global(svg) {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.4;
+  }
+
+  .tile:has(input:checked) {
+    border-color: var(--oak);
+    background: var(--sage);
+    box-shadow: inset 0 0 0 0.5px var(--oak);
+  }
+
+  .tile:has(input:checked) .tile__check {
+    opacity: 1;
+    transform: none;
+  }
+
+  .tile:has(input:focus-visible) {
+    outline: 2px solid var(--oak);
+    outline-offset: 2px;
+  }
+
+  .seg {
+    display: grid;
+    width: 100%;
+  }
+
+  /* Emergency bypass */
+  .urgent {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: var(--s-4);
+    padding: 12px 14px;
+    border-radius: var(--r-tile);
+    background: var(--oak);
+    color: #fff;
+    text-decoration: none;
+    animation: drop 0.35s var(--ease-out);
+  }
+
+  .urgent[hidden] {
+    display: none;
+  }
+
+  .urgent__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .urgent__icon :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .urgent__text {
+    display: grid;
+    gap: 1px;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .urgent__text strong {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .urgent:hover .urgent__text strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .step__next,
+  .step__submit {
+    --h: 52px;
+    width: 100%;
+    margin-top: var(--s-5);
+  }
+
+  .step__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+  }
+
+  .step__actions .btn {
+    flex: 1;
+    margin-top: 0;
+  }
+
+  .step__prev {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 52px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--t-ui);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .step__prev:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .step__prev :global(svg) {
+    width: 16px;
+    height: 16px;
+    transform: scaleX(-1);
+  }
+
+  .field__opt {
+    margin-left: 4px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .field__legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .field--full.group .seg {
+    display: grid;
+    width: 100%;
+  }
+
+  /* Step 2 */
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: var(--s-4);
+    padding: 8px 8px 8px 14px;
+    border-radius: var(--r-tile);
+    background: var(--sage);
+    font-size: 0.875rem;
+  }
+
+  .summary[hidden] {
+    display: none;
+  }
+
+  .summary__item {
+    font-weight: 500;
+  }
+
+  .summary__dot {
+    color: var(--muted);
+  }
+
+  .summary__edit {
+    margin-left: auto;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font-size: 0.8125rem;
+  }
+
+  .summary__edit:hover {
+    border-color: var(--ink);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4) var(--s-3);
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+
+  .field--full {
+    grid-column: 1 / -1;
+  }
+
+  .field label {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .field textarea {
+    min-height: 72px;
+    padding: 12px 14px;
+    border-radius: var(--r-input);
+    border: 1px solid var(--line);
+    background: #fff;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.45;
+    width: 100%;
+    resize: vertical;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field textarea::placeholder {
+    color: rgb(22 32 27 / 0.42);
+  }
+
+  .field textarea:hover {
+    border-color: rgb(22 32 27 / 0.35);
+  }
+
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--oak);
+    box-shadow: 0 0 0 3px rgb(30 70 54 / 0.16);
+  }
+
+  .field input {
+    height: 48px;
+    padding: 0 14px;
+    border-radius: var(--r-input);
+    border: 1px solid var(--line);
+    background: #fff;
+    font-size: 1rem;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field input:hover {
+    border-color: rgb(22 32 27 / 0.35);
+  }
+
+  .field input:focus {
+    outline: none;
+    border-color: var(--oak);
+    box-shadow: 0 0 0 3px rgb(30 70 54 / 0.16);
+  }
+
+  .field input[aria-invalid='true'] {
+    border-color: #9b2c1f;
+  }
+
+  .field__error {
+    margin-top: 6px;
+    font-size: var(--t-small);
+    color: #9b2c1f;
+  }
+
+  .field .field__error {
+    margin-top: 0;
+  }
+
+  /* Footer: one quiet reassurance line */
+  .card__foot {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--s-4);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .foot__terms {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .foot__terms :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* No JS: both steps stacked, no stepper chrome. */
+  :global(html:not(.js)) .card__step,
+  :global(html:not(.js)) .progress,
+  :global(html:not(.js)) .step__next,
+  :global(html:not(.js)) .step__prev {
+    display: none;
+  }
+
+  /* Receipt */
+  .done {
+    display: grid;
+    gap: var(--s-5);
+  }
+
+  .done[hidden] {
+    display: none;
+  }
+
+  .done:focus {
+    outline: none;
+  }
+
+  .done__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+
+  .done__title {
+    font-size: clamp(1.625rem, 1.4rem + 0.6vw, 2rem);
+    line-height: 1.1;
+  }
+
+  .done__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .done__icon :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .done__sub {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    color: var(--ink-2);
+  }
+
+  /* Summary: three calm rows (request, property, you) */
+  .sum {
+    display: grid;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .sum li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .sum__icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--sage);
+    color: var(--oak);
+  }
+
+  .sum__icon :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .sum__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 1px;
+  }
+
+  .sum__main {
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .sum__sub {
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  .sum__note {
+    font-style: italic;
+  }
+
+  .sum__pref {
+    margin-top: 4px;
+    color: var(--oak);
+    font-weight: 500;
+  }
+
+  .sum [hidden] {
+    display: none;
+  }
+
+  .next ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+    position: relative;
+  }
+
+  .next ol::before {
+    content: '';
+    position: absolute;
+    top: 13px;
+    left: 13px;
+    right: calc(33.3% - 13px);
+    height: 1px;
+    background: var(--line);
+  }
+
+  .next li {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+
+  .next__n {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--oak);
+    background: var(--paper);
+    color: var(--oak);
+    font-family: var(--serif);
+    font-size: 0.9375rem;
+  }
+
+  .next li:first-child .next__n {
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .done__alt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line-2);
+    font-size: 0.9375rem;
+    color: var(--ink-2);
+  }
+
+  .done__call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--oak);
+    color: var(--oak);
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+
+  .done__call:hover {
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .done__call :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  @media (max-width: 440px) {
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fields {
+      grid-template-columns: 1fr;
+    }
+    .seg label {
+      padding: 0 6px;
+      font-size: 0.8125rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .urgent {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,535 @@
+---
+// "How it works": one device. The 3D cutaway is its screen; attached below
+// are a readout display (what the chosen part does) and a keypad of parts.
+// Choosing a part moves the camera there. Logic: scripts/explainer.ts.
+import { Image } from 'astro:assets';
+import poster from '../assets/explainer-poster.png';
+import Icon from './Icon.astro';
+import { parts } from '../data/services';
+import { site } from '../data/site';
+
+const numbered = parts.filter((p) => p.id !== 'system');
+const num = (id: string) => numbered.findIndex((p) => p.id === id) + 1;
+---
+<section class="how strata-edge" id="how-it-works" aria-labelledby="how-title" data-explainer>
+  <div class="wrap">
+    <div class="how__head" data-reveal>
+      <h2 id="how-title">How your septic system works.</h2>
+      <p>Choose a part to see where it sits in your yard and what it does.</p>
+    </div>
+
+    <div class="device">
+    <div class="how__stage" data-active="system" data-stage>
+      <div class="how__canvas" data-scene-host>
+        <Image
+          class="how__poster"
+          src={poster}
+          alt=""
+          widths={[640, 960, 1280, 1700]}
+          sizes="(max-width: 1320px) 100vw, 1280px"
+          loading="lazy"
+          decoding="async"
+        />
+        <canvas class="how__gl" data-scene aria-hidden="true"></canvas>
+        <p class="visually-hidden">
+          A cutaway of a yard showing a septic system: a pipe from the house runs to the septic tank, where solids settle under a layer of scum.
+          Risers bring the tank lids up to the lawn. Water moves on to an aerobic unit that bubbles air through it, then to a pump tank,
+          which pumps it to the drain field, gravel trenches where the soil filters it.
+        </p>
+        {numbered.map((p) => (
+          <button class="pin" type="button" data-pin={p.id} aria-label={`Show ${p.name}`} tabindex="-1" style={`--n:${num(p.id)}`}>
+            <span class="pin__num" aria-hidden="true">{num(p.id)}</span>
+            <span class="pin__name" aria-hidden="true">{p.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="deck">
+      <div class="readout">
+        {parts.map((p, i) => (
+          <div
+            class:list={['panel', { 'is-active': i === 0 }]}
+            role="tabpanel"
+            id={`panel-${p.id}`}
+            aria-labelledby={`tab-${p.id}`}
+            data-panel={p.id}
+          >
+            <p class="panel__tag">
+              <span class="panel__dot" aria-hidden="true"></span>
+              {p.id === 'system' ? 'Overview' : `Part ${num(p.id)} of ${numbered.length}`}
+            </p>
+            <h3>{p.id === 'system' ? 'The whole system' : p.name}</h3>
+            <p class="panel__does">{p.does}</p>
+            <a class="panel__call" href={site.phone.href} aria-label={`Call about the ${p.id === 'system' ? 'system' : p.name.toLowerCase()}: ${site.phone.display}`}>
+              <Icon name="phone" /> <span>Call about this</span>
+            </a>
+          </div>
+        ))}
+      </div>
+
+      <div class="keys" role="tablist" aria-label="Parts of a septic system" data-tablist>
+        {parts.map((p, i) => (
+          <button
+            class="key"
+            type="button"
+            role="tab"
+            id={`tab-${p.id}`}
+            aria-controls={`panel-${p.id}`}
+            aria-selected={i === 0 ? 'true' : 'false'}
+            tabindex={i === 0 ? 0 : -1}
+            data-part={p.id}
+          >
+            <span class="key__num" aria-hidden="true">{p.id === 'system' ? <Icon name="home" /> : num(p.id)}</span>
+            <span>{p.id === 'system' ? 'Whole system' : p.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initExplainer } from '../scripts/explainer';
+  initExplainer();
+</script>
+
+<style>
+  .how {
+    overflow-x: clip;
+    /* Clear light above, settling to a pale stone where the model sits */
+    background: linear-gradient(180deg, #f9f9f6 0%, #f1f2ee 55%, #e8ebe5 100%);
+    border-top: 1px solid var(--line-2);
+    padding-block: var(--section);
+    scroll-margin-top: calc(-1 * var(--scroll-pad));
+  }
+
+  .how__head {
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .how__head p {
+    margin-top: var(--s-4);
+    color: var(--ink-2);
+    font-size: var(--t-lead);
+    line-height: 1.55;
+  }
+
+  /* No frame: the model sits straight on the moss ground, on a faint
+     site-plan grid, with its own soft shadow. The console sits below. */
+  .device {
+    margin-top: clamp(24px, 3vw, 40px);
+  }
+
+  /* Full window width: the yard runs past the content edges and fades out. */
+  .how__stage {
+    position: relative;
+    margin-inline: calc(50% - 50vw);
+    height: clamp(420px, min(54vw, 100svh - 220px), 760px);
+  }
+
+  /* Site-plan grid in perspective under the model, fading out at the edges. */
+  .how__stage::before {
+    content: '';
+    position: absolute;
+    left: -6%;
+    right: -6%;
+    bottom: -4%;
+    height: 70%;
+    background-image:
+      linear-gradient(rgb(30 70 54 / 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(30 70 54 / 0.12) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center bottom;
+    transform: perspective(700px) rotateX(58deg);
+    transform-origin: 50% 100%;
+    -webkit-mask-image: radial-gradient(60% 75% at 50% 60%, #000 20%, transparent 75%);
+    mask-image: radial-gradient(60% 75% at 50% 60%, #000 20%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .how__canvas {
+    position: absolute;
+    inset: 0;
+    /* Soft side edges only. A bottom fade read as the background covering the
+       soil in close-ups, so the bottom is a clean cut above the console. */
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  }
+
+  .how__poster,
+  .how__gl {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .how__poster {
+    object-fit: cover;
+    transition: opacity 0.6s var(--ease-out);
+  }
+
+  .how__gl {
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-out);
+  }
+
+  [data-scene-host][data-ready] .how__gl {
+    opacity: 1;
+  }
+
+  [data-scene-host][data-ready] .how__poster {
+    opacity: 0;
+  }
+
+  /* Pins are placed by the 3D scene (transform), once it is ready. */
+  .pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: none;
+    align-items: center;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 4px 12px rgb(22 32 27 / 0.14);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+
+  [data-scene-host][data-ready] .pin {
+    display: inline-flex;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scene-host][data-ready] .pin {
+      animation: pin-pop 0.5s var(--ease-out) both;
+      animation-delay: calc(1.1s + var(--n, 0) * 90ms);
+    }
+  }
+
+  @keyframes pin-pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  .pin__num {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .pin__name {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition:
+      max-width 0.35s var(--ease-out),
+      padding 0.35s var(--ease-out);
+  }
+
+  .pin:hover .pin__name,
+  .pin:focus-visible .pin__name,
+  .pin.is-active .pin__name {
+    max-width: 140px;
+    padding-right: 14px;
+  }
+
+  .pin.is-active {
+    background: var(--oak);
+    color: #fff;
+    box-shadow: 0 4px 14px rgb(30 70 54 / 0.3);
+  }
+
+  /* Console: one frosted strip. A row of parts on top, the chosen part's
+     name, what it does and a call button in one line beneath. */
+  .deck {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--s-4);
+    padding: 6px;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 0.72);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid rgb(255 255 255 / 0.7);
+    box-shadow:
+      0 0 0 1px var(--line-2),
+      0 30px 60px -40px rgb(22 32 27 / 0.5);
+  }
+
+  .readout {
+    display: grid;
+    padding: 18px 16px 12px 18px;
+  }
+
+  .panel {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tag   does call'
+      'title does call';
+    column-gap: 32px;
+    align-items: center;
+  }
+
+  :global(.js) .panel {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.2s var(--ease-out),
+      transform 0.2s var(--ease-out),
+      visibility 0s linear 0.2s;
+  }
+
+  :global(.js) .panel.is-active {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.4s var(--ease-out) 0.08s,
+      transform 0.5s var(--ease-out) 0.08s,
+      visibility 0s;
+  }
+
+  .panel__tag {
+    grid-area: tag;
+    align-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .panel__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--clay-ink);
+    box-shadow: 0 0 0 3px rgb(154 74 50 / 0.14);
+  }
+
+  .panel h3 {
+    grid-area: title;
+    align-self: start;
+    margin-top: 4px;
+    font-size: 1.375rem;
+    line-height: 1.15;
+  }
+
+  .panel__does {
+    grid-area: does;
+    margin: 0;
+    padding-left: 32px;
+    border-left: 1px solid var(--line-2);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 62ch;
+  }
+
+  .panel__call {
+    grid-area: call;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 16px 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s,
+      color 0.2s;
+  }
+
+  .panel__call:hover {
+    border-color: var(--oak);
+    background: var(--oak);
+    color: #fff;
+  }
+
+  .panel__call :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* Parts: one segmented row; the chosen one fills oak */
+  .keys {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px;
+    border-radius: 14px;
+    background: rgb(22 32 27 / 0.045);
+  }
+
+  .key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .key:hover {
+    color: var(--ink);
+  }
+
+  .key[aria-selected='true'] {
+    background: #fff;
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px rgb(22 32 27 / 0.06),
+      0 2px 6px -2px rgb(22 32 27 / 0.18);
+  }
+
+  .key__num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    font-family: var(--serif);
+    font-size: 0.8125rem;
+    color: var(--ink-2);
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s;
+  }
+
+  .key__num :global(svg) {
+    width: 12px;
+    height: 12px;
+  }
+
+  .key:hover .key__num {
+    border-color: rgb(22 32 27 / 0.3);
+  }
+
+  .key[aria-selected='true'] .key__num {
+    background: var(--oak);
+    border-color: var(--oak);
+    color: #fff;
+  }
+
+  /* No JS: no 3D or keypad; the poster, then every part listed in the readout. */
+  :global(html:not(.js)) .keys,
+  :global(html:not(.js)) .pin {
+    display: none;
+  }
+  :global(html:not(.js)) .readout {
+    gap: var(--s-5);
+  }
+  :global(html:not(.js)) .panel {
+    grid-area: auto;
+  }
+
+  @media (max-width: 1100px) {
+    .keys {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .key {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .panel {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'tag' 'title' 'does' 'call';
+      justify-items: start;
+    }
+    .panel__does {
+      margin: 8px 0 18px;
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .how__stage {
+      height: auto;
+      aspect-ratio: 3 / 2;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .how__stage {
+      aspect-ratio: 16 / 10;
+    }
+    .how__stage::before {
+      height: 55%;
+      background-size: 32px 32px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    [data-scene-host][data-ready] .pin {
+      display: none;
+    }
+    .deck {
+      border-radius: 20px;
+    }
+    .keys {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .key {
+      min-height: 44px;
+      padding: 6px 10px 6px 8px;
+      border-radius: 10px;
+    }
+    .readout {
+      padding: 16px 14px 10px;
+    }
+    .how__head {
+      text-align: left;
+    }
+  }
+</style>

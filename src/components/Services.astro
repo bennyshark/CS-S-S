@@ -1,0 +1,458 @@
+---
+// Services as an index. On desktop: six numbered rows on the left, and one
+// large photo on the right that follows the row under the pointer (or the
+// focused "estimate" link), with that service's warning signs on it.
+// Below 1024px each row carries its own photo and signs instead.
+import { Picture } from 'astro:assets';
+import Icon from './Icon.astro';
+import Contours from './Contours.astro';
+import { services, parts } from '../data/services';
+import { site } from '../data/site';
+const signsFor = (id: string) => parts.find((p) => p.id === id)?.signs ?? [];
+const n = (i: number) => String(i + 1).padStart(2, '0');
+---
+<section class="services tex-grain" id="services" aria-labelledby="services-title" data-services>
+  <Contours class="services__contours" lines={14} seed={2} />
+  <div class="wrap">
+    <div class="services__head" data-reveal>
+      <h2 id="services-title">Septic services, start to finish.</h2>
+      <p>From a slow drain to a brand-new system, one local crew handles every part of it.</p>
+    </div>
+
+    <div class="services__body">
+      <ol class="index">
+        {services.map((s, i) => (
+          <li class:list={['row', { 'is-active': i === 0 }]} data-row={i} data-reveal style={`--i:${i}`}>
+            <div class="item__photo" data-reveal-img>
+              <Picture
+                src={s.photo}
+                formats={['avif', 'webp']}
+                widths={[360, 540, 800]}
+                sizes="(max-width: 560px) 100vw, 40vw"
+                alt={s.alt}
+                loading="lazy"
+                decoding="async"
+                quality={60}
+              />
+            </div>
+            <div class="row__body">
+              <span class="row__num num" aria-hidden="true">{n(i)}</span>
+              <h3>{s.name}</h3>
+              <p class="row__line">{s.line}</p>
+              <p class="row__signs"><span class="visually-hidden">Common reasons to call: </span>{signsFor(s.part).join(' · ')}</p>
+            </div>
+            <a class="row__go" href="#estimate" aria-label={`Get a free estimate for ${s.name.toLowerCase()}`}>
+              <Icon name="arrow" />
+            </a>
+          </li>
+        ))}
+      </ol>
+
+      <figure class="viewer" aria-hidden="true" data-reveal-img>
+        {services.map((s, i) => (
+          <div class:list={['viewer__shot', { 'is-active': i === 0 }]} data-shot={i}>
+            <Picture
+              src={s.photo}
+              formats={['avif', 'webp']}
+              widths={[540, 800, 1100]}
+              sizes="40vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              quality={60}
+            />
+          </div>
+        ))}
+        <figcaption class="viewer__cap">
+          {services.map((s, i) => (
+            <div class:list={['viewer__text', { 'is-active': i === 0 }]} data-cap={i}>
+              <span class="viewer__label">Signs it’s time to call</span>
+              <span class="viewer__signs">{signsFor(s.part).join(' · ')}</span>
+            </div>
+          ))}
+          <span class="viewer__count num"><span data-count>01</span> / {n(services.length - 1)}</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <p class="services__more">
+      Not sure what you need?
+      <a href="#how-it-works">See how a septic system works <Icon name="arrow-down" /></a>
+      or <a href={site.phone.href} aria-label={site.phone.label}>call <span class="num">{site.phone.display}</span></a>.
+    </p>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-services]');
+  if (root) {
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+    const shots = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
+    const caps = [...root.querySelectorAll<HTMLElement>('[data-cap]')];
+    const count = root.querySelector<HTMLElement>('[data-count]');
+    const show = (i: number) => {
+      rows.forEach((r, k) => r.classList.toggle('is-active', k === i));
+      shots.forEach((s, k) => s.classList.toggle('is-active', k === i));
+      caps.forEach((c, k) => c.classList.toggle('is-active', k === i));
+      if (count) count.textContent = String(i + 1).padStart(2, '0');
+    };
+    rows.forEach((r, i) => {
+      r.addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') show(i);
+      });
+      r.addEventListener('focusin', () => show(i));
+      r.addEventListener('click', () => show(i));
+    });
+  }
+</script>
+
+<style>
+  .services {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--section);
+    scroll-margin-top: calc(-1 * var(--scroll-pad));
+  }
+
+  /* Survey contours drifting in from the top-right corner */
+  .services :global(.services__contours) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: -1;
+    width: min(62vw, 900px);
+    height: 520px;
+    stroke: rgb(110 86 60 / 0.14);
+    stroke-width: 1;
+    -webkit-mask-image: radial-gradient(85% 90% at 100% 0%, #000 25%, transparent 75%);
+    mask-image: radial-gradient(85% 90% at 100% 0%, #000 25%, transparent 75%);
+    pointer-events: none;
+  }
+
+  .services__head {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+
+  .services__head h2 {
+    grid-column: 1 / span 6;
+    max-width: 14ch;
+  }
+
+  .services__head p {
+    grid-column: 8 / -1;
+    max-width: 40ch;
+    color: var(--ink-2);
+    font-size: var(--t-lead);
+    line-height: 1.55;
+  }
+
+  .services__body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+
+  /* Rows */
+  .index {
+    grid-column: 1 / span 7;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s-5);
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  /* An oak rule grows along the active row's top edge */
+  .row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 100%;
+    height: 1px;
+    background: var(--oak);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  .row.is-active::before {
+    transform: scaleX(1);
+  }
+
+  .item__photo {
+    display: none;
+  }
+
+  .row__body {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .row__num {
+    grid-row: 1;
+    font-family: var(--serif);
+    font-size: 1rem;
+    color: var(--clay-ink);
+  }
+
+  .row h3 {
+    grid-column: 2;
+    font-size: clamp(1.5rem, 1.15rem + 0.9vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    color: var(--ink-2);
+    transition: color 0.3s;
+  }
+
+  .row__line {
+    grid-column: 2;
+    margin-top: 8px;
+    max-width: 48ch;
+    color: var(--muted);
+    line-height: 1.5;
+    transition: color 0.3s;
+  }
+
+  .row.is-active h3 {
+    color: var(--ink);
+  }
+
+  .row.is-active .row__line {
+    color: var(--ink-2);
+  }
+
+  .row__signs {
+    display: none;
+  }
+
+  .row__go {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    transition:
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s;
+  }
+
+  .row__go :global(svg) {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.3s var(--ease-out);
+  }
+
+  .row.is-active .row__go {
+    background: var(--oak);
+    border-color: var(--oak);
+    color: #fff;
+  }
+
+  .row__go:hover :global(svg) {
+    transform: translateX(2px);
+  }
+
+  /* Viewer: one photo that follows the active row */
+  .viewer {
+    grid-column: 8 / -1;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    margin: 0;
+    aspect-ratio: 4 / 5;
+    max-height: calc(100svh - var(--header-h) - 48px);
+    width: 100%;
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: #d4cfc3;
+  }
+
+  .viewer__shot {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.05);
+    transition:
+      opacity 0.5s var(--ease-out),
+      transform 1.2s var(--ease-out);
+  }
+
+  .viewer__shot.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  .viewer__shot :global(picture),
+  .viewer__shot :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .viewer__cap {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: rgb(252 250 245 / 0.88);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow: 0 18px 40px -24px rgb(12 19 15 / 0.55);
+  }
+
+  .viewer__text {
+    grid-area: 1 / 1;
+    display: grid;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 0.25s,
+      transform 0.4s var(--ease-out);
+  }
+
+  .viewer__text.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  .viewer__label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .viewer__signs {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .viewer__count {
+    grid-area: 1 / 2;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .services__more {
+    margin-top: var(--s-6);
+    color: var(--ink-2);
+  }
+
+  .services__more a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .services__more :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .viewer__shot,
+    .viewer__text,
+    .row h3,
+    .row::before {
+      transition: none;
+    }
+  }
+
+  /* Below desktop: no viewer; every row shows its own photo and signs. */
+  @media (max-width: 1023px) {
+    .services__head h2,
+    .services__head p,
+    .index {
+      grid-column: 1 / -1;
+    }
+    .services__head p {
+      margin-top: var(--s-4);
+    }
+    .viewer,
+    .row__go,
+    .row::before {
+      display: none;
+    }
+    .row {
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(20px, 3vw, 32px);
+      padding: 28px 0;
+    }
+    .item__photo {
+      display: block;
+      aspect-ratio: 4 / 3;
+      border-radius: var(--r-tile);
+      overflow: hidden;
+      background: #d4cfc3;
+    }
+    .item__photo :global(picture),
+    .item__photo :global(img) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .row__body {
+      display: block;
+    }
+    .row__num {
+      display: block;
+    }
+    .row h3,
+    .row.is-active h3 {
+      margin-top: 6px;
+      color: var(--ink);
+      transform: none;
+    }
+    .row__line,
+    .row.is-active .row__line {
+      margin-top: var(--s-3);
+      color: var(--ink-2);
+    }
+    .row__signs {
+      display: block;
+      margin-top: var(--s-3);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-4);
+      padding-block: 24px;
+    }
+    .item__photo {
+      aspect-ratio: 16 / 10;
+    }
+  }
+</style>
