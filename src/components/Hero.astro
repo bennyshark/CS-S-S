@@ -452,8 +452,8 @@ const facts = [
       justify-content: flex-start;
       gap: 8px;
       box-sizing: border-box;
-      height: var(--facts-h);
-      padding: 12px 12px 12px;
+      min-height: 96px;
+      padding: 12px;
     }
     .facts__icon {
       width: 30px;
@@ -511,6 +511,27 @@ const facts = [
       padding-inline: 10px;
     }
   }
+  /* Short phones (e.g. 320×568): tighten so copy + facts still fit. */
+  @media (max-width: 760px) and (max-height: 620px) {
+    h1 {
+      font-size: 2.125rem;
+    }
+    .hero__copy {
+      padding-top: calc(var(--header-h) + 12px);
+      padding-bottom: 20px;
+    }
+    .hero__sub {
+      margin-top: var(--s-3);
+      font-size: 0.9375rem;
+    }
+    .hero__actions {
+      margin-top: var(--s-4);
+      gap: var(--s-3);
+    }
+    .facts__title {
+      font-size: 0.75rem;
+    }
+  }
 </style>
 
 <script>
@@ -525,5 +546,12 @@ const facts = [
     };
     document.fonts?.ready.then(go);
     setTimeout(go, 700);
+
+    // Phones: the first screen is the copy plus the facts strip. The strip's
+    // height depends on how its titles wrap, so measure it rather than guess.
+    const facts = hero.querySelector<HTMLElement>('.facts');
+    if (facts && 'ResizeObserver' in window) {
+      new ResizeObserver(() => hero.style.setProperty('--facts-h', `${Math.ceil(facts.offsetHeight)}px`)).observe(facts);
+    }
   }
 </script>
